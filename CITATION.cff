@@ -6,6 +6,7 @@ date-released: "2026-12-17"
 license: "MIT"
 repository-code: "https://github.com/sadays0923-tech/polyheb-audit"
 url: "https://github.com/sadays0923-tech/polyheb-audit"
+doi: "10.5281/zenodo.25317058"
 authors:
   - family-names: "Wu"
     given-names: "Su"

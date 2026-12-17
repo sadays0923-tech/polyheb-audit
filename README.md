@@ -1,6 +1,7 @@
 # `polyheb-audit` (v2.0.0): Two-Tier UTR-Asymmetry & Feature-Space Auditor for Polyploid RNA-Seq
 
 [![CI](https://github.com/sadays0923-tech/polyheb-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/sadays0923-tech/polyheb-audit/actions/workflows/ci.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25317058.svg)](https://doi.org/10.5281/zenodo.25317058)
 [![License: MIT](https://img.shields.io/badge/License-MIT-teal.svg)](LICENSE)
 [![Python 3.9+](https://img.shields.io/badge/Python-3.9%2B-blue.svg)](https://www.python.org/)
 [![Bioconductor R](https://img.shields.io/badge/Bioconductor-tximport%20%7C%20DESeq2-1B365D.svg)](https://bioconductor.org/)
@@ -138,3 +139,14 @@ polyheb-audit/
 ```bash
 pytest -v
 ```
+
+---
+
+## Citation
+
+If you use `polyheb-audit` in your research, please cite the v2.0.0 release:
+
+> Wu, S. (2026). *polyheb-audit: Two-Tier UTR-Asymmetry & Feature-Space Auditor for Polyploid RNA-Seq* (Version 2.0.0) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.25317058
+
+- **Version DOI (v2.0.0):** `10.5281/zenodo.25317058`
+- **Concept DOI (all versions):** `10.5281/zenodo.25317057`
