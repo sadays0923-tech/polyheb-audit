@@ -1,0 +1,21 @@
+name: polyheb-audit
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python>=3.9
+  - pip
+  - numpy>=1.24
+  - pandas>=2.0
+  - scipy>=1.10
+  - matplotlib>=3.7
+  - pytest>=7.0
+  - r-base>=4.2
+  - r-data.table
+  - bioconductor-tximport
+  - bioconductor-deseq2
+  - r-metafor
+  - r-clubsandwich
+  - pip:
+      - -e .

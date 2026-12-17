@@ -1,0 +1,46 @@
+name: polyheb-audit CI
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install polyheb-audit with dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run pytest test suite
+        run: pytest -v
+
+      - name: Smoke-test all 4 CLI demo modes and HTML report generation
+        run: |
+          polyheb-audit --version
+          polyheb-audit --demo --outdir ci_demo_pairs
+          polyheb-audit --demo-triads --outdir ci_demo_triads
+          polyheb-audit --demo-batch --outdir ci_demo_batch
+          polyheb-audit --demo-rescue --outdir ci_demo_rescue
+          test -s ci_demo_pairs/audit_report.html
+          test -s ci_demo_triads/audit_report.html
+          test -s ci_demo_batch/audit_report.html
+          test -s ci_demo_batch/deseq2_scaledTPM_gene_counts.tsv
+          test -s ci_demo_rescue/rescued_transcriptome.fa
+          test -s ci_demo_rescue/audit_report.html

@@ -1,0 +1,59 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "polyheb-audit"
+version = "2.0.0"
+description = "Two-Tier UTR-Asymmetry & Feature-Space Auditor for Polyploid RNA-Seq (Pairs, Hexaploid Triads, Multi-Engine Batch, & Tier-2 Equalized-UTR Rescue)"
+readme = "README.md"
+authors = [{ name = "Su Wu" }]
+license = { text = "MIT" }
+requires-python = ">=3.9"
+keywords = [
+    "polyploid",
+    "RNA-seq",
+    "homoeolog expression bias",
+    "UTR asymmetry",
+    "tximport scaledTPM",
+    "wheat triads",
+    "plant bioinformatics",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = [
+    "numpy>=1.23",
+    "pandas>=1.5",
+    "scipy>=1.9",
+    "matplotlib>=3.6",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/sadays0923-tech/polyheb-audit"
+Repository = "https://github.com/sadays0923-tech/polyheb-audit"
+Issues = "https://github.com/sadays0923-tech/polyheb-audit/issues"
+
+[project.scripts]
+polyheb-audit = "polyheb_audit.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["polyheb_audit*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

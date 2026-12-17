@@ -1,0 +1,6 @@
+sample_id	condition	quant_path	quant_format	cds_quant_path
+S1_Ctrl	Control	S1_ctrl_salmon_quant.sf	auto	S1_ctrl_cds_quant.sf
+S2_Ctrl	Control	S2_ctrl_kallisto_abundance.tsv	auto	
+S3_Stress	Stress	S3_stress_rsem.genes.results	auto	
+S4_Stress	Stress	S4_stress_stringtie_abund.tab	auto	
+S5_Stress	Stress	S5_stress_featurecounts.txt	auto	

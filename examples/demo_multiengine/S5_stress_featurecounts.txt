@@ -1,0 +1,26 @@
+# Program:featureCounts v2.0.6; Command:featureCounts -p -t exon -g gene_id
+Geneid	Chr	Start	End	Strand	Length	S5_stress.bam
+GeneA_01	Chr1	1	940	+	940	532
+GeneB_01	Chr1	1	940	+	940	525
+GeneA_02	Chr1	1	940	+	940	838
+GeneB_02	Chr1	1	940	+	940	780
+GeneA_03	Chr1	1	940	+	940	628
+GeneB_03	Chr1	1	940	+	940	550
+GeneA_04	Chr1	1	940	+	940	815
+GeneB_04	Chr1	1	940	+	940	742
+GeneA_05	Chr1	1	940	+	940	479
+GeneB_05	Chr1	1	940	+	940	541
+GeneA_06	Chr1	1	940	+	940	778
+GeneB_06	Chr1	1	940	+	940	708
+GeneA_07	Chr1	1	2500	+	2500	1263
+GeneB_07	Chr1	1	820	+	820	326
+GeneA_08	Chr1	1	820	+	820	277
+GeneB_08	Chr1	1	2500	+	2500	1046
+GeneA_09	Chr1	1	2500	+	2500	2356
+GeneB_09	Chr1	1	820	+	820	696
+GeneA_10	Chr1	1	820	+	820	464
+GeneB_10	Chr1	1	2500	+	2500	1122
+GeneA_11	Chr1	1	2500	+	2500	1255
+GeneB_11	Chr1	1	820	+	820	495
+GeneA_12	Chr1	1	820	+	820	522
+GeneB_12	Chr1	1	2500	+	2500	1254
