@@ -1,0 +1,149 @@
+---
+title: "Avoiding the DESeq2 Row-Normalized Length Offset Trap in Polyploid Homoeolog Expression Bias (HEB) Analysis"
+author: "Su Wu"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    theme: flatly
+vignette: >
+  %\VignetteIndexEntry{DESeq2 and edgeR Explicit Pair-Level Length Offsets for Polyploid HEB}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+```
+
+## 1. Why Default `DESeqDataSetFromTximport()` Fails for Pairwise Homoeolog Comparisons
+
+In standard differential expression across conditions (Condition 1 vs. Condition 2 for the **same** gene), `DESeq2::DESeqDataSetFromTximport()` divides each gene's average transcript length matrix row-wise by its geometric mean across samples:
+
+$$N_{g,j} = \frac{L_{g,j}}{\left(\prod_{k=1}^{m} L_{g,k}\right)^{1/m}}$$
+
+This works when comparing the **same** row $g$ across columns $j$. However, when quantifying **polyploid homoeolog expression bias (HEB)** between two subgenome copies $A$ and $B$:
+
+- If copies $A$ and $B$ are stored on **separate rows** and have stable effective lengths across samples ($L_{A,j} \approx L_A$, $L_{B,j} \approx L_B$), row-wise geometric mean normalization yields $N_{A,j} \approx 1$ and $N_{B,j} \approx 1$.
+- Consequently, the between-homoeolog length ratio $L_A / L_B$ is **algebraically cancelled**, reverting paired tests to raw-count bias ($\widehat{\text{HEB}} = \text{HEB}_{\text{true}} + \log_2(L_A / L_B)$).
+
+## 2. Three Correct Workflows (Copy-Paste Ready)
+
+> **Prerequisite (Box 1, Step 1):** Check gene-body coverage (e.g., `RSeQC geneBody_coverage.py` or `Qualimap`) before selecting a normalization. Length-normalized workflows assume approximately uniform coverage; under strong 3′-decay, flag Tier-2 loci (`|ΔUTR| >= 0.50`) with `polyheb-audit` and treat them as unresolved pending long-read or ddPCR confirmation.
+
+### Workflow A: `tximport(..., countsFromAbundance = "scaledTPM")` (Uniform Coverage Default)
+
+```{r workflow-a, eval=FALSE}
+library(tximport)
+library(DESeq2)
+
+# Never use lengthScaledTPM or raw counts for between-homoeolog HEB comparisons
+txi_scaled <- tximport(
+  files,
+  type = "kallisto",        # or "salmon"
+  tx2gene = tx2gene,
+  countsFromAbundance = "scaledTPM"
+)
+
+heb_mat <- log2((txi_scaled$counts[pairs$gene_A, ] + 1) /
+                (txi_scaled$counts[pairs$gene_B, ] + 1))
+```
+
+### Workflow B: Explicit Paired-Column Length Offset in `DESeq2` (`~ sample + subgenome`)
+
+Reshape each homoeolog pair $p = (A, B)$ into **one row** across $2m$ paired columns (`Sample1_A, ..., Samplem_A, Sample1_B, ..., Samplem_B`). Centering each **pair row** across all $2m$ columns puts $\sqrt{L_{p,A} L_{p,B}}$ in the denominator, strictly preserving $N_{p,(j,A)} / N_{p,(j,B)} = L_{p,A} / L_{p,B}$.
+
+```{r workflow-b, eval=FALSE}
+library(DESeq2)
+
+run_deseq2_pair_offset <- function(counts_A, counts_B, len_A, len_B) {
+  stopifnot(all(dim(counts_A) == dim(counts_B)), all(dim(len_A) == dim(len_B)))
+  m <- ncol(counts_A)
+  sample_ids <- colnames(counts_A)
+
+  count_pair <- round(cbind(counts_A, counts_B))
+  len_pair   <- cbind(len_A, len_B)
+  colnames(count_pair) <- c(paste0(sample_ids, "_A"), paste0(sample_ids, "_B"))
+  colnames(len_pair)   <- colnames(count_pair)
+
+  coldata <- data.frame(
+    sample    = factor(rep(sample_ids, 2)),
+    subgenome = factor(rep(c("A", "B"), each = m), levels = c("B", "A")),
+    row.names = colnames(count_pair)
+  )
+
+  # Pair-row geometric mean across 2m columns equals sqrt(L_A * L_B), preserving L_A / L_B
+  geo_row  <- exp(rowMeans(log(pmax(len_pair, 1))))
+  norm_len <- len_pair / geo_row
+  sf_2m    <- estimateSizeFactorsForMatrix(count_pair / norm_len)
+  norm_factors <- sweep(norm_len, 2, sf_2m, `*`)
+  norm_factors <- norm_factors / exp(mean(log(norm_factors)))
+
+  dds <- DESeqDataSetFromMatrix(
+    countData = count_pair,
+    colData   = coldata,
+    design    = ~ sample + subgenome
+  )
+  normalizationFactors(dds) <- norm_factors
+  dds <- DESeq(dds, fitType = "local")
+  results(dds, contrast = c("subgenome", "A", "B"))
+}
+```
+
+### Workflow C: Explicit Paired-Column Length Offset in `edgeR` (`scaleOffset` + `glmQLFit`)
+
+```{r workflow-c, eval=FALSE}
+library(edgeR)
+
+run_edger_pair_offset <- function(counts_A, counts_B, len_A, len_B) {
+  m <- ncol(counts_A)
+  sample_ids <- colnames(counts_A)
+
+  count_pair <- cbind(counts_A, counts_B)
+  len_pair   <- cbind(len_A, len_B)
+  colnames(count_pair) <- c(paste0(sample_ids, "_A"), paste0(sample_ids, "_B"))
+  colnames(len_pair)   <- colnames(count_pair)
+
+  sample_f <- factor(rep(sample_ids, 2))
+  subg_f   <- factor(rep(c("A", "B"), each = m), levels = c("B", "A"))
+  design   <- model.matrix(~ sample_f + subg_f)
+
+  y <- DGEList(counts = count_pair)
+  y <- calcNormFactors(y, method = "TMM")
+  eff_lib <- y$samples$lib.size * y$samples$norm.factors
+  log_offset <- sweep(log(pmax(len_pair, 1)), 2, log(eff_lib), `+`)
+  y <- scaleOffset(y, log_offset)
+
+  y <- estimateDisp(y, design)
+  fit <- glmQLFit(y, design)
+  qlf <- glmQLFTest(fit, coef = "subg_fA")
+  topTags(qlf, n = Inf, sort.by = "none")$table
+}
+```
+
+## 3. Self-Verification Test (Demonstrating Cancellation vs. Recovery)
+
+```{r self-test, eval=FALSE}
+set.seed(2026)
+m <- 6; n_pairs <- 200
+L_A <- rep(4000, n_pairs); L_B <- rep(1000, n_pairs)  # log2(L_A/L_B) = +2.0
+sf  <- runif(m, 0.8, 1.2)
+
+mu_A <- outer(L_A / 1000 * 100, sf)
+mu_B <- outer(L_B / 1000 * 100, sf)
+cnt_A <- matrix(rnbinom(n_pairs * m, mu = mu_A, size = 30), nrow = n_pairs)
+cnt_B <- matrix(rnbinom(n_pairs * m, mu = mu_B, size = 30), nrow = n_pairs)
+colnames(cnt_A) <- colnames(cnt_B) <- paste0("S", seq_len(m))
+len_A <- matrix(rep(L_A, m), nrow = n_pairs)
+len_B <- matrix(rep(L_B, m), nrow = n_pairs)
+
+naive_heb <- log2((rowMeans(cnt_A / sf) + 1) / (rowMeans(cnt_B / sf) + 1))
+cat(sprintf("Naive two-row DESeq2 / raw median HEB: %+.3f (true = 0.000; bias = +2.0)\n", median(naive_heb)))
+
+res_deseq2 <- run_deseq2_pair_offset(cnt_A, cnt_B, len_A, len_B)
+cat(sprintf("Paired-column DESeq2 offset median HEB: %+.3f (true = 0.000)\n", median(res_deseq2$log2FoldChange, na.rm = TRUE)))
+
+res_edger <- run_edger_pair_offset(cnt_A, cnt_B, len_A, len_B)
+cat(sprintf("Paired-column edgeR offset median HEB:  %+.3f (true = 0.000)\n", median(res_edger$logFC, na.rm = TRUE)))
+```
